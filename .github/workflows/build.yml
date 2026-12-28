@@ -1,4 +1,4 @@
-name: Shehzada Calculator APK
+name: Shehzada Calculator - ZIP Inspector
 
 on:
   workflow_dispatch:
@@ -7,76 +7,23 @@ on:
       - main
 
 jobs:
-  build:
+  inspect:
     runs-on: ubuntu-latest
 
     steps:
-      - name: Checkout Repository
+      - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Setup Java
-        uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: '17'
-
-      - name: Extract ZIP
+      - name: Inspect Calculator ZIP
         run: |
-          mkdir extracted
-          unzip -o Calculator.zip -d extracted
+          echo "========== ZIP FILE LIST =========="
+          unzip -l Calculator.zip
 
-      - name: Find Project Files
-        run: |
-          echo "ALL PROJECT FILES:"
-          find extracted -type f
+          echo "========== MANIFEST SEARCH =========="
+          unzip -Z1 Calculator.zip | grep -i "manifest" || true
 
-          echo "SEARCHING REQUIRED FILES:"
-          find extracted -name "settings.gradle"
-          find extracted -name "build.gradle"
-          find extracted -name "AndroidManifest.xml"
-          find extracted -name "MainActivity.kt"
+          echo "========== MAIN ACTIVITY SEARCH =========="
+          unzip -Z1 Calculator.zip | grep -i "MainActivity" || true
 
-      - name: Prepare Project
-        run: |
-          ROOT=$(find extracted -name settings.gradle | head -n 1 | xargs dirname)
-
-          if [ -z "$ROOT" ]; then
-            echo "ERROR: settings.gradle missing"
-            exit 1
-          fi
-
-          cp -a "$ROOT"/. .
-
-      - name: Check Project Structure
-        run: |
-          echo "ROOT FILES:"
-          ls -la
-
-          echo "APP FILES:"
-          find app -maxdepth 7 -type f
-
-          echo "MANIFEST:"
-          find app -name "AndroidManifest.xml"
-
-      - name: Verify Manifest
-        run: |
-          if [ ! -f app/src/main/AndroidManifest.xml ]; then
-            echo "ERROR: AndroidManifest.xml is missing!"
-            exit 1
-          fi
-
-          echo "Manifest found successfully!"
-
-      - name: Setup Gradle
-        uses: gradle/actions/setup-gradle@v4
-        with:
-          gradle-version: '8.9'
-
-      - name: Build APK
-        run: gradle assembleDebug
-
-      - name: Upload APK
-        uses: actions/upload-artifact@v4
-        with:
-          name: Shehzada-Calculator-APK
-          path: app/build/outputs/apk/debug/app-debug.apk
+          echo "========== APP FOLDER SEARCH =========="
+          unzip -Z1 Calculator.zip | grep -i "app/" | head -100
