@@ -14,30 +14,39 @@ jobs:
       - name: Checkout Repository
         uses: actions/checkout@v4
 
-      - name: Install unzip
-        run: sudo apt-get update && sudo apt-get install -y unzip
-
-      - name: Extract and Fix ZIP Paths
+      - name: Extract ZIP and Fix Folder Names
         run: |
-          mkdir extracted
-          unzip -o Calculator.zip -d extracted
+          python3 - <<'PY'
+          import zipfile
+          from pathlib import Path
 
-          cd extracted
+          with zipfile.ZipFile("Calculator.zip", "r") as z:
+              for item in z.infolist():
+                  parts = [
+                      p.strip()
+                      for p in item.filename.replace("\\", "/").split("/")
+                      if p.strip()
+                  ]
 
-          find . -depth -name '* *' | while IFS= read -r path; do
-            newpath=$(dirname "$path")/$(basename "$path" | sed 's/ //g')
-            if [ "$path" != "$newpath" ]; then
-              mv "$path" "$newpath"
-            fi
-          done
+                  if not parts:
+                      continue
 
-          cd ..
+                  target = Path(*parts)
 
-          cp -a extracted/. .
+                  if item.is_dir():
+                      target.mkdir(parents=True, exist_ok=True)
+                  else:
+                      target.parent.mkdir(parents=True, exist_ok=True)
+                      target.write_bytes(z.read(item))
 
-      - name: Verify Android Project
+          print("ZIP extracted and folders fixed!")
+          PY
+
+      - name: Verify Project Files
         run: |
-          echo "Checking project files..."
+          echo "Checking Android project..."
+
+          find app/src/main -maxdepth 5 -type f
 
           test -f app/src/main/AndroidManifest.xml
           test -f app/src/main/java/com/basharat/shehzadacalculator/MainActivity.kt
@@ -45,7 +54,7 @@ jobs:
           test -f app/src/main/assets/style.css
           test -f app/src/main/assets/script.js
 
-          echo "All required files found!"
+          echo "ALL FILES FOUND SUCCESSFULLY!"
 
       - name: Setup JDK 17
         uses: actions/setup-java@v4
@@ -55,6 +64,8 @@ jobs:
 
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: 8.9
 
       - name: Build APK
         run: gradle assembleDebug
