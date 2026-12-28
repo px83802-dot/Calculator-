@@ -1,4 +1,4 @@
-name: Shehzada Calculator APK Build
+name: Shehzada Calculator APK
 
 on:
   workflow_dispatch:
@@ -14,7 +14,7 @@ jobs:
       - name: Checkout Repository
         uses: actions/checkout@v4
 
-      - name: Setup Java 17
+      - name: Setup Java
         uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -24,23 +24,13 @@ jobs:
         run: |
           unzip -o Calculator.zip -d extracted
 
-          echo "ZIP CONTENTS:"
-          find extracted -maxdepth 4 -type f
-
-      - name: Locate Android Project
+      - name: Prepare Android Project
         run: |
-          if [ -f "extracted/settings.gradle" ]; then
-            cp -a extracted/. .
-          elif [ -f "extracted/Calculator/settings.gradle" ]; then
-            cp -a extracted/Calculator/. .
-          else
-            ROOT=$(find extracted -name settings.gradle -printf '%h\n' | head -n 1)
-            if [ -z "$ROOT" ]; then
-              echo "ERROR: settings.gradle not found!"
-              exit 1
-            fi
-            cp -a "$ROOT"/. .
-          fi
+          cp -a extracted/. .
+          echo "PROJECT FILES:"
+          ls -la
+          echo "MANIFEST CHECK:"
+          ls -la app/src/main/AndroidManifest.xml
 
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
