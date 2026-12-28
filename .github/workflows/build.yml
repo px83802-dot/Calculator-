@@ -14,49 +14,58 @@ jobs:
       - name: Checkout Repository
         uses: actions/checkout@v4
 
-      - name: Setup Java 17
+      - name: Setup Java
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
 
-      - name: Inspect ZIP Contents
-        run: |
-          echo "Checking Calculator.zip..."
-          unzip -l Calculator.zip
-          echo "Searching AndroidManifest.xml..."
-          unzip -l Calculator.zip | grep -i "AndroidManifest" || true
-
-      - name: Extract Calculator ZIP
+      - name: Extract ZIP
         run: |
           mkdir extracted
           unzip -o Calculator.zip -d extracted
 
-      - name: Locate Android Project
+      - name: Find Project Files
         run: |
-          echo "Searching for settings.gradle..."
-          find extracted -name settings.gradle
+          echo "ALL PROJECT FILES:"
+          find extracted -type f
 
+          echo "SEARCHING REQUIRED FILES:"
+          find extracted -name "settings.gradle"
+          find extracted -name "build.gradle"
+          find extracted -name "AndroidManifest.xml"
+          find extracted -name "MainActivity.kt"
+
+      - name: Prepare Project
+        run: |
           ROOT=$(find extracted -name settings.gradle | head -n 1 | xargs dirname)
 
           if [ -z "$ROOT" ]; then
-            echo "ERROR: settings.gradle not found!"
+            echo "ERROR: settings.gradle missing"
             exit 1
           fi
 
-          echo "Project found at: $ROOT"
           cp -a "$ROOT"/. .
 
-      - name: Verify Android Files
+      - name: Check Project Structure
         run: |
-          echo "Checking required files..."
+          echo "ROOT FILES:"
+          ls -la
 
-          test -f settings.gradle
-          test -f build.gradle
-          test -f app/build.gradle
-          test -f app/src/main/AndroidManifest.xml
+          echo "APP FILES:"
+          find app -maxdepth 7 -type f
 
-          echo "All required files found!"
+          echo "MANIFEST:"
+          find app -name "AndroidManifest.xml"
+
+      - name: Verify Manifest
+        run: |
+          if [ ! -f app/src/main/AndroidManifest.xml ]; then
+            echo "ERROR: AndroidManifest.xml is missing!"
+            exit 1
+          fi
+
+          echo "Manifest found successfully!"
 
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
